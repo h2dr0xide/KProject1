@@ -1,52 +1,58 @@
-﻿#include <stdio.h>
+﻿
+#include <stdio.h>
 #include <locale.h>
 
 #define Q0 220.0
-#define SMAX 500.0
 
-// Прототипы функций 
-double read_value(void);              // чтение одного X
-double compute_q(double x);           // расчёт Q по формуле
-int update_state(double q, int current_state); // контроль/переход состояний 
-void print_result(double x, double q, int state); // вывод 
-
-// Статистика
+// Прототипы функций
+double read_value(void);
+double compute_q(double x);
+int update_state(double q, int current_state);
 void calc_statistics(double q_array[], int size);
 
-int main() {
-    setlocale(LC_CTYPE, "RUS");
-    printf("Каркас программы\n");
+int main(void) {
+    // Объявление переменных
+    double x, q;
+    int state;
+    double test_q[] = { 85.0, 200.0, 260.0 };
 
-    // Чтение
-    double x = read_value();
+    setlocale(LC_CTYPE, "RUS");
+
+    // Приветствие и назначение программы
+    printf("Программа мониторинга технологического процесса.\n");
+    printf("Считывает показания датчика X, вычисляет индикатор Q\n");
+    printf("и выполняет контроль состояния процесса.\n\n");
+
+    // Чтение входного значения
+    x = read_value();
     printf("Считано X = %.2f\n", x);
 
-    // Расчет
-    double q = compute_q(x);
+    // Расчёт индикатора
+    q = compute_q(x);
     printf("Рассчитано Q = %.2f\n", q);
 
-    // Контроль 
-    int state = update_state(q, 0);
+    // Контроль состояния
+    state = update_state(q, 0);
 
-    // Вывод
-    print_result(x, q, state);
+    // Вывод результата
+    printf("Результат: X = %.2f, Q = %.2f, Состояние = %d\n",
+        x, q, state);
 
-    // Статистика (ориентируемся на ручной расчет)
-    double test_q[] = { 85.0, 200.0, 260.0 };
+    // Расчёт статистики
     calc_statistics(test_q, 3);
 
     return 0;
 }
 
-// Каркас: чтение X
+// Чтение входного значения X
 double read_value(void) {
-    // Возвращаем фиксированное число (позже будет ввод)
+    // Временное тестовое значение
     return 150.0;
 }
 
-// Расчёт Q 
+// Расчёт индикатора Q по кусочно-заданной формуле
 double compute_q(double x) {
-    if (x < 100.0) {
+    if (x >= 0 && x < 100.0) {
         return 1.5 * x + 10.0;
     }
     else if (x >= 100.0 && x < 200.0) {
@@ -57,21 +63,19 @@ double compute_q(double x) {
     }
 }
 
-// Каркас: контроль/переход состояний
+// Контроль и переход состояний
+// 0 — норма, 1 — предупреждение, 2 — авария
 int update_state(double q, int current_state) {
-    return current_state;
+    if (q > Q0)
+        return 2;
+
+    if (q > Q0 * 0.8)
+        return 1;
+
+    return 0;
 }
 
-// Каркас: вывод результата
-void print_result(double x, double q, int state) {
-    setlocale(LC_CTYPE, "RUS");
-    // Вывод
-    printf("Результат: X=%.2f, Q=%.2f, Состояние=%d \n", x, q, state);
-}
-
-// Каркас: статистика
+// Расчёт статистики
 void calc_statistics(double q_array[], int size) {
-    setlocale(LC_CTYPE, "RUS");
-    // Расчет среднего, мин, макс, среднего квадратов
-    printf("Статистика: Получен массив из %d элементов\n", size);
+    printf("Статистика: получен массив из %d элементов\n", size);
 }
