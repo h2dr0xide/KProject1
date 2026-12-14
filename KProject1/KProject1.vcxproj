@@ -139,10 +139,14 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="main.c" />
+    <ClCompile Include="functions.c" />
+    <ClCompile Include="main1.c" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="znach.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="reactor.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
