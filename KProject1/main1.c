@@ -65,7 +65,7 @@ int main(void) {
             int bad_record = 0;
             int line_num = 0;
 
-            /* Переменные для итоговой статистики по Q */
+            // Переменные для итоговой статистики по Q 
             int valid_count = 0;
             double sum_q = 0.0;
             double sum_q2 = 0.0;
