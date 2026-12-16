@@ -1,15 +1,15 @@
-#define _CRT_SECURE_NO_WARNINGS
+п»ї#define _CRT_SECURE_NO_WARNINGS
 #include "reactor.h"
 
 void print_menu(const char* filename, double q0, double s_max, int show_fifo) {
-    printf("Текущие настройки: файл = '%s', Q0 = %.2f, S_max = %.2f, FIFO = %s\n",
-        filename, q0, s_max, show_fifo ? "ВКЛ" : "ВЫКЛ");
-    printf("1 - Указать имя входного файла\n");
-    printf("2 - Изменить пороги Q0 и S_max\n");
-    printf("3 - Переключить вывод скользящего окна (FIFO)\n");
-    printf("4 - Запустить обработку файла\n");
-    printf("5 - Выход\n");
-    printf("Ваш выбор: ");
+    printf("РўРµРєСѓС‰РёРµ РЅР°СЃС‚СЂРѕР№РєРё: С„Р°Р№Р» = '%s', Q0 = %.2f, S_max = %.2f, FIFO = %s\n",
+        filename, q0, s_max, show_fifo ? "Р’РљР›" : "Р’Р«РљР›");
+    printf("1 - РЈРєР°Р·Р°С‚СЊ РёРјСЏ РІС…РѕРґРЅРѕРіРѕ С„Р°Р№Р»Р°\n");
+    printf("2 - РР·РјРµРЅРёС‚СЊ РїРѕСЂРѕРіРё Q0 Рё S_max\n");
+    printf("3 - РџРµСЂРµРєР»СЋС‡РёС‚СЊ РІС‹РІРѕРґ СЃРєРѕР»СЊР·СЏС‰РµРіРѕ РѕРєРЅР° (FIFO)\n");
+    printf("4 - Р—Р°РїСѓСЃС‚РёС‚СЊ РѕР±СЂР°Р±РѕС‚РєСѓ С„Р°Р№Р»Р°\n");
+    printf("5 - Р’С‹С…РѕРґ\n");
+    printf("Р’Р°С€ РІС‹Р±РѕСЂ: ");
 }
 
 void clear_input_buffer(void) {
@@ -67,12 +67,12 @@ int update_state_type_c(double q, double* accum_s, double q0, double s_max) {
 
 const char* state_to_string(int state) {
     if (state == 2) {
-        return "авария";
+        return "Р°РІР°СЂРёСЏ";
     }
     if (state == 1) {
-        return "предупреждение";
+        return "РїСЂРµРґСѓРїСЂРµР¶РґРµРЅРёРµ";
     }
-    return "норма";
+    return "РЅРѕСЂРјР°";
 }
 
 void push_fifo(double fifo[], int* count, int* pos, double value) {
@@ -120,11 +120,11 @@ void print_total_statistics(int count, double sum_q, double sum_q2,
     double mean = sum_q / count;
     double mean_sq = sum_q2 / count;
 
-    printf("Статистика по Q (записей: %d):\n", count);
-    printf("  Среднее:                   %.2f\n", mean);
-    printf("  Минимум:                   %.2f\n", min_q);
-    printf("  Максимум:                  %.2f\n", max_q);
-    printf("  Среднее квадратов значений: %.2f\n", mean_sq);
+    printf("РЎС‚Р°С‚РёСЃС‚РёРєР° РїРѕ Q (Р·Р°РїРёСЃРµР№: %d):\n", count);
+    printf("  РЎСЂРµРґРЅРµРµ:                   %.2f\n", mean);
+    printf("  РњРёРЅРёРјСѓРј:                   %.2f\n", min_q);
+    printf("  РњР°РєСЃРёРјСѓРј:                  %.2f\n", max_q);
+    printf("  РЎСЂРµРґРЅРµРµ РєРІР°РґСЂР°С‚РѕРІ Р·РЅР°С‡РµРЅРёР№: %.2f\n", mean_sq);
 }
 
 int process_file(const char* filename, double q0, double s_max, int show_fifo) {
@@ -145,11 +145,11 @@ int process_file(const char* filename, double q0, double s_max, int show_fifo) {
     double max_q = 0.0;
 
     if (file == NULL) {
-        printf("Ошибка: не удалось открыть файл '%s'.\n\n", filename);
+        printf("РћС€РёР±РєР°: РЅРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ С„Р°Р№Р» '%s'.\n\n", filename);
         return -1;
     }
 
-    printf("\nНачало потоковой обработки файла '%s'\n", filename);
+    printf("\nРќР°С‡Р°Р»Рѕ РїРѕС‚РѕРєРѕРІРѕР№ РѕР±СЂР°Р±РѕС‚РєРё С„Р°Р№Р»Р° '%s'\n", filename);
 
     while (1) {
         int status = read_next_x(file, &x, &bad_record);
@@ -160,7 +160,7 @@ int process_file(const char* filename, double q0, double s_max, int show_fifo) {
         }
 
         if (bad_record) {
-            printf("Запись #%d: ОШИБКА — некорректные данные, запись пропущена.\n",
+            printf("Р—Р°РїРёСЃСЊ #%d: РћРЁРР‘РљРђ вЂ” РЅРµРєРѕСЂСЂРµРєС‚РЅС‹Рµ РґР°РЅРЅС‹Рµ, Р·Р°РїРёСЃСЊ РїСЂРѕРїСѓС‰РµРЅР°.\n",
                 record_num);
             continue;
         }
@@ -168,7 +168,7 @@ int process_file(const char* filename, double q0, double s_max, int show_fifo) {
         q = compute_q(x);
         state = update_state_type_c(q, &accum_s, q0, s_max);
 
-        printf("Запись #%d: T = %.2f C -> Q = %.2f (S = %.2f) -> Состояние: %d (%s)\n",
+        printf("Р—Р°РїРёСЃСЊ #%d: T = %.2f C -> Q = %.2f (S = %.2f) -> РЎРѕСЃС‚РѕСЏРЅРёРµ: %d (%s)\n",
             record_num, x, q, accum_s, state, state_to_string(state));
 
         update_statistics(q, &valid_count, &sum_q, &sum_q2, &min_q, &max_q);
@@ -179,9 +179,9 @@ int process_file(const char* filename, double q0, double s_max, int show_fifo) {
         }
     }
 
-    printf("Конец обработки\n");
+    printf("РљРѕРЅРµС† РѕР±СЂР°Р±РѕС‚РєРё\n");
     if (valid_count == 0) {
-        printf("Внимание: файл пуст или не содержит корректных записей.\n\n");
+        printf("Р’РЅРёРјР°РЅРёРµ: С„Р°Р№Р» РїСѓСЃС‚ РёР»Рё РЅРµ СЃРѕРґРµСЂР¶РёС‚ РєРѕСЂСЂРµРєС‚РЅС‹С… Р·Р°РїРёСЃРµР№.\n\n");
     }
     else {
         print_total_statistics(valid_count, sum_q, sum_q2, min_q, max_q);

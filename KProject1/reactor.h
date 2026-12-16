@@ -1,4 +1,4 @@
-
+п»ї
 #ifndef REACTOR_H
 #define REACTOR_H
 
@@ -8,7 +8,7 @@
 #define DEFAULT_S_MAX 500.0
 #define FIFO_SIZE 3
 
-/* Прототипы функций */
+/* РџСЂРѕС‚РѕС‚РёРїС‹ С„СѓРЅРєС†РёР№ */
 
 void print_menu(const char* filename, double q0, double s_max, int show_fifo);
 
