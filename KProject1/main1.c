@@ -1,6 +1,6 @@
-﻿#define _CRT_SECURE_NO_WARNINGS
-#include "reactor.h"
+﻿#include "reactor.h"
 #include <locale.h>
+#include <string.h>
 
 int main(void) {
     char filename[256] = "znach.txt";
@@ -9,13 +9,15 @@ int main(void) {
     int show_fifo = 1;
     int choice = 0;
 
-    setlocale(LC_CTYPE, "RUS");
+    setlocale(LC_ALL, "");
 
     printf("Вариант 21. Реактор — температура (Контроль: Тип С).\n");
     printf("Читает температуру X из файла, вычисляет Q, контролирует состояние и считает статистику.\n\n");
 
     do {
-        print_menu(filename, q0, s_max, show_fifo);
+        print_settings(filename, q0, s_max, show_fifo);
+        print_menu_items();
+
         if (scanf("%d", &choice) != 1) {
             clear_input_buffer();
             printf("Ошибка ввода пункта меню. Повторите попытку.\n\n");
@@ -24,7 +26,7 @@ int main(void) {
         }
 
         if (choice == 1) {
-            printf("Введите имя входного файла: ");
+            printf("Введите имя входного файла (или '-' для stdin): ");
             if (scanf("%255s", filename) != 1) {
                 clear_input_buffer();
                 printf("Не удалось прочитать имя файла.\n\n");
@@ -50,7 +52,16 @@ int main(void) {
             printf("Вывод скользящего окна (FIFO): %s\n\n", show_fifo ? "ВКЛ" : "ВЫКЛ");
         }
         else if (choice == 4) {
-            process_file(filename, q0, s_max, show_fifo);
+            FILE* file = (strcmp(filename, "-") == 0) ? stdin : fopen(filename, "r");
+            if (file == NULL) {
+                printf("Ошибка: не удалось открыть файл '%s'.\n\n", filename);
+            }
+            else {
+                process_file(file, q0, s_max, show_fifo);
+                if (file != stdin) {
+                    fclose(file);
+                }
+            }
         }
         else if (choice != 5) {
             printf("Выберите пункт от 1 до 5.\n\n");
