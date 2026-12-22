@@ -91,29 +91,13 @@ $$
 
 ![Программа](prog.png)
 
+## Код программы
 
-
-## Программа
+main1.c
 ```C
-
-#define _CRT_SECURE_NO_WARNINGS
-#include <stdio.h>
+#include "reactor.h"
 #include <locale.h>
-
-#define DEFAULT_Q0 220.0
-#define DEFAULT_S_MAX 500.0
-#define FIFO_SIZE 3
-
-/* Прототипы функций */
-void print_menu(const char* filename, double q0, double s_max, int show_fifo);
-int read_next_x(FILE* file, double* x, int* bad_record);
-double compute_q(double x);
-int update_state_type_c(double q, double* accum_s, double q0, double s_max);
-void print_state_name(int state);
-void push_fifo(double fifo[], int* count, int* pos, double value);
-void print_fifo_window(const double fifo[], int count);
-void print_total_statistics(int count, double sum_q, double sum_q2,
-    double min_q, double max_q);
+#include <string.h>
 
 int main(void) {
     char filename[256] = "znach.txt";
@@ -122,31 +106,36 @@ int main(void) {
     int show_fifo = 1;
     int choice = 0;
 
-    setlocale(LC_CTYPE, "RUS");
+    setlocale(LC_ALL, "");
 
     printf("Вариант 21. Реактор — температура (Контроль: Тип С).\n");
     printf("Читает температуру X из файла, вычисляет Q, контролирует состояние и считает статистику.\n\n");
 
     do {
-        print_menu(filename, q0, s_max, show_fifo);
+        print_settings(filename, q0, s_max, show_fifo);
+        print_menu_items();
+
         if (scanf("%d", &choice) != 1) {
-            int ch;
-            while ((ch = getchar()) != '\n' && ch != EOF) {}
+            clear_input_buffer();
             printf("Ошибка ввода пункта меню. Повторите попытку.\n\n");
             choice = 0;
             continue;
         }
 
         if (choice == 1) {
-            printf("Введите имя входного файла: ");
-            scanf("%255s", filename);
-            printf("Файл обновлён: %s\n\n", filename);
+            printf("Введите имя входного файла (или '-' для stdin): ");
+            if (scanf("%255s", filename) != 1) {
+                clear_input_buffer();
+                printf("Не удалось прочитать имя файла.\n\n");
+            }
+            else {
+                printf("Файл обновлён: %s\n\n", filename);
+            }
         }
         else if (choice == 2) {
             printf("Введите новые пороги Q0 и S_max через пробел: ");
             if (scanf("%lf %lf", &q0, &s_max) != 2 || q0 <= 0.0 || s_max <= 0.0) {
-                int ch;
-                while ((ch = getchar()) != '\n' && ch != EOF) {}
+                clear_input_buffer();
                 printf("Некорректные значения. Возвращены значения по умолчанию.\n\n");
                 q0 = DEFAULT_Q0;
                 s_max = DEFAULT_S_MAX;
@@ -160,90 +149,16 @@ int main(void) {
             printf("Вывод скользящего окна (FIFO): %s\n\n", show_fifo ? "ВКЛ" : "ВЫКЛ");
         }
         else if (choice == 4) {
-            FILE* file = fopen(filename, "r");
+            FILE* file = (strcmp(filename, "-") == 0) ? stdin : fopen(filename, "r");
             if (file == NULL) {
                 printf("Ошибка: не удалось открыть файл '%s'.\n\n", filename);
-                continue;
-            }
-
-            double fifo[FIFO_SIZE] = { 0.0 };
-            int fifo_count = 0;
-            int fifo_pos = 0;
-
-            double x = 0.0;
-            double q = 0.0;
-            double accum_s = 0.0;
-            int state = 0;
-            int bad_record = 0;
-            int line_num = 0;
-
-            /* Переменные для итоговой статистики по Q */
-            int valid_count = 0;
-            double sum_q = 0.0;
-            double sum_q2 = 0.0;
-            double min_q = 0.0;
-            double max_q = 0.0;
-
-            printf("\n Начало потоковой обработки файла '%s' \n", filename);
-
-            while (1) {
-                int status = read_next_x(file, &x, &bad_record);
-                line_num++;
-
-                if (status == 0) {
-                    /* Конец файла */
-                    break;
-                }
-
-                if (bad_record) {
-                    printf("Запись #%d: ОШИБКА — некорректные данные, запись пропущена.\n",
-                        line_num);
-                    continue;
-                }
-
-                /* Порядок: прочитать X -> вычислить Q -> контроль -> показать состояние */
-                q = compute_q(x);
-                state = update_state_type_c(q, &accum_s, q0, s_max);
-
-                printf("Запись #%d: T = %.2f C -> Q = %.2f (S = %.2f) -> Состояние: %d (",
-                    line_num, x, q, accum_s, state);
-                print_state_name(state);
-                printf(")\n");
-
-                /* Обновление общей статистики по Q */
-                if (valid_count == 0) {
-                    min_q = q;
-                    max_q = q;
-                }
-                else {
-                    if (q < min_q) {
-                        min_q = q;
-                    }
-                    if (q > max_q) {
-                        max_q = q;
-                    }
-                }
-                sum_q += q;
-                sum_q2 += q * q;
-                valid_count++;
-
-                /* Скользящее окно FIFO */
-                push_fifo(fifo, &fifo_count, &fifo_pos, q);
-                if (show_fifo) {
-                    print_fifo_window(fifo, fifo_count);
-                }
-            }
-
-            printf(" Конец обработки \n");
-            if (valid_count == 0) {
-                printf("Внимание: файл пуст или не содержит корректных записей.\n\n");
             }
             else {
-                print_total_statistics(valid_count, sum_q, sum_q2, min_q, max_q);
-                printf("\n");
+                process_file(file, q0, s_max, show_fifo);
+                if (file != stdin) {
+                    fclose(file);
+                }
             }
-
-            fclose(file);
         }
         else if (choice != 5) {
             printf("Выберите пункт от 1 до 5.\n\n");
@@ -253,10 +168,28 @@ int main(void) {
     printf("Работа программы завершена.\n");
     return 0;
 }
+```
 
-void print_menu(const char* filename, double q0, double s_max, int show_fifo) {
+functions.c
+```C
+#include "reactor.h"
+
+/*
+ * Выводит текущие настройки программы.
+ * Параметры: filename, q0, s_max, show_fifo.
+ * Возвращает: ничего.
+ */
+void print_settings(const char* filename, double q0, double s_max, int show_fifo) {
     printf("Текущие настройки: файл = '%s', Q0 = %.2f, S_max = %.2f, FIFO = %s\n",
         filename, q0, s_max, show_fifo ? "ВКЛ" : "ВЫКЛ");
+}
+
+/*
+ * Печатает пункты главного меню.
+ * Параметры: нет.
+ * Возвращает: ничего.
+ */
+void print_menu_items(void) {
     printf("1 - Указать имя входного файла\n");
     printf("2 - Изменить пороги Q0 и S_max\n");
     printf("3 - Переключить вывод скользящего окна (FIFO)\n");
@@ -266,80 +199,104 @@ void print_menu(const char* filename, double q0, double s_max, int show_fifo) {
 }
 
 /*
- * Чтение очередного значения температуры X из файла.
- * Возвращает 1 при прочитанном числе или битой записи (bad_record = 1).
- * Возвращает 0 при достижении конца файла (EOF).
+ * Очищает остатки строки во входном потоке.
+ * Параметры: нет.
+ * Возвращает: ничего.
  */
-int read_next_x(FILE* file, double* x, int* bad_record) {
-    int res;
-    *bad_record = 0;
-
-    res = fscanf(file, "%lf", x);
-    if (res == 1) {
-        return 1;
+void clear_input_buffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
     }
-    if (res == EOF) {
-        return 0;
-    }
-
-    char trash[128];
-    if (fscanf(file, "%127s", trash) == 1) {
-        *bad_record = 1;
-        return 1;
-    }
-
-    return 0;
 }
 
 /*
- * Формула варианта 21:
- * Q(x) = 1.5*x + 10,     x < 100
- * Q(x) = 0.8*x + 80,     100 <= x < 200
- * Q(x) = 0.4*x + 160,    x >= 200
+ * Читает следующее число x из потока; при мусоре пропускает токен.
+ * Параметры: file — поток, x — указатель на значение.
+ * Возвращает: READ_OK, READ_BAD или READ_EOF.
+ */
+ReadStatus read_next_x(FILE* file, double* x) {
+    int res = fscanf(file, "%lf", x);
+    if (res == 1) {
+        return READ_OK;
+    }
+    if (res == EOF) {
+        return READ_EOF;
+    }
+    fscanf(file, "%*s");
+    return READ_BAD;
+}
+
+/*
+ * Вычисляет индикатор процесса Q по показанию X (вариант 21).
+ * Параметры: x — температура, °C.
+ * Возвращает: значение Q.
  */
 double compute_q(double x) {
     if (x < 100.0) {
         return 1.5 * x + 10.0;
     }
-    else if (x < 200.0) {
+    if (x < 200.0) {
         return 0.8 * x + 80.0;
     }
-    else {
-        return 0.4 * x + 160.0;
-    }
+    return 0.4 * x + 160.0;
 }
 
 /*
- * Контроль Тип С с накоплением S и порогами Q0, S_max:
- * 2 - авария (Q > Q0 или S > S_max), при аварии накопление S сбрасывается в 0;
- * 1 - предупреждение (Q > 0.8*Q0 или S > 0.8*S_max);
- * 0 - норма.
+ * Обновляет накопленную сумму S и возвращает состояние процесса.
+ * Параметры: q, accum_s, q0, s_max.
+ * Возвращает: состояние ProcessState.
  */
-int update_state_type_c(double q, double* accum_s, double q0, double s_max) {
+ProcessState update_state_type_c(double q, double* accum_s, double q0, double s_max) {
     *accum_s += q;
 
     if (q > q0 || *accum_s > s_max) {
         *accum_s = 0.0;
-        return 2;
+        return STATE_ALARM;
     }
     if (q > 0.8 * q0 || *accum_s > 0.8 * s_max) {
-        return 1;
+        return STATE_WARNING;
     }
-    return 0;
+    return STATE_NORMAL;
 }
 
-void print_state_name(int state) {
-    if (state == 2) {
-        printf("авария");
+/*
+ * Переводит код состояния в строку.
+ * Параметры: state — состояние процесса.
+ * Возвращает: текстовое название состояния.
+ */
+const char* state_to_string(ProcessState state) {
+    if (state == STATE_ALARM) {
+        return "авария";
     }
-    else if (state == 1) {
-        printf("предупреждение");
+    if (state == STATE_WARNING) {
+        return "предупреждение";
     }
-    else {
-        printf("норма");
-    }
+    return "норма";
 }
 
+/*
+ * Печатает причину срабатывания порога при аварии.
+ * Параметры: state, q, accum_s, q0, s_max.
+ * Возвращает: ничего.
+ */
+void print_state_reason(ProcessState state, double q, double accum_s, double q0, double s_max) {
+    if (state == STATE_ALARM) {
+        if (q > q0) {
+            printf(" (причина: Q > Q0)");
+        }
+        else {
+            printf(" (причина: S > S_max)");
+        }
+    }
+    (void)accum_s;
+    (void)s_max;
+}
+
+/*
+ * Добавляет значение в кольцевой буфер FIFO.
+ * Параметры: fifo, count, pos, value.
+ * Возвращает: ничего.
+ */
 void push_fifo(double fifo[], int* count, int* pos, double value) {
     fifo[*pos] = value;
     *pos = (*pos + 1) % FIFO_SIZE;
@@ -348,6 +305,11 @@ void push_fifo(double fifo[], int* count, int* pos, double value) {
     }
 }
 
+/*
+ * Печатает текущее скользящее окно FIFO.
+ * Параметры: fifo, count.
+ * Возвращает: ничего.
+ */
 void print_fifo_window(const double fifo[], int count) {
     int i;
     printf("   FIFO (%d/%d): [", count, FIFO_SIZE);
@@ -360,6 +322,36 @@ void print_fifo_window(const double fifo[], int count) {
     printf("]\n");
 }
 
+/*
+ * Обновляет статистику по корректным значениям Q.
+ * Параметры: q, valid_count, sum_q, sum_q2, min_q, max_q.
+ * Возвращает: ничего.
+ */
+void update_statistics(double q, int* valid_count, double* sum_q,
+    double* sum_q2, double* min_q, double* max_q) {
+    if (*valid_count == 0) {
+        *min_q = q;
+        *max_q = q;
+    }
+    else {
+        if (q < *min_q) {
+            *min_q = q;
+        }
+        if (q > *max_q) {
+            *max_q = q;
+        }
+    }
+
+    *sum_q += q;
+    *sum_q2 += q * q;
+    (*valid_count)++;
+}
+
+/*
+ * Печатает итоговую статистику по Q.
+ * Параметры: count, sum_q, sum_q2, min_q, max_q.
+ * Возвращает: ничего.
+ */
 void print_total_statistics(int count, double sum_q, double sum_q2,
     double min_q, double max_q) {
     double mean = sum_q / count;
@@ -372,4 +364,127 @@ void print_total_statistics(int count, double sum_q, double sum_q2,
     printf("  Среднее квадратов значений: %.2f\n", mean_sq);
 }
 
+/*
+ * Обрабатывает одну считанную запись x: считает Q, состояние, статистику и FIFO.
+ * Параметры: record_num, x, accum_s, q0, s_max, show_fifo, fifo, fifo_count, fifo_pos, stats.
+ * Возвращает: ничего.
+ */
+static void process_record(int record_num, double x, double* accum_s,
+    double q0, double s_max, int show_fifo,
+    double fifo[], int* fifo_count, int* fifo_pos,
+    int* valid_count, double* sum_q, double* sum_q2, double* min_q, double* max_q) {
+    double q = compute_q(x);
+    double s_before = *accum_s + q;
+    ProcessState state = update_state_type_c(q, accum_s, q0, s_max);
+
+    printf("Запись #%d: T = %.2f C -> Q = %.2f (S = %.2f) -> Состояние: %d (%s)",
+        record_num, x, q, *accum_s, state, state_to_string(state));
+    print_state_reason(state, q, s_before, q0, s_max);
+    printf("\n");
+
+    update_statistics(q, valid_count, sum_q, sum_q2, min_q, max_q);
+
+    push_fifo(fifo, fifo_count, fifo_pos, q);
+    if (show_fifo) {
+        print_fifo_window(fifo, *fifo_count);
+    }
+}
+
+/*
+ * Потоково обрабатывает открытый файл или stdin и выводит итог.
+ * Параметры: file, q0, s_max, show_fifo.
+ * Возвращает: 0 при успехе.
+ */
+int process_file(FILE* file, double q0, double s_max, int show_fifo) {
+    double fifo[FIFO_SIZE] = { 0.0 };
+    int fifo_count = 0;
+    int fifo_pos = 0;
+    double x = 0.0;
+    double accum_s = 0.0;
+    int record_num = 0;
+    int valid_count = 0;
+    double sum_q = 0.0;
+    double sum_q2 = 0.0;
+    double min_q = 0.0;
+    double max_q = 0.0;
+
+    printf("\nНачало потоковой обработки\n");
+
+    while (1) {
+        ReadStatus status = read_next_x(file, &x);
+        record_num++;
+
+        if (status == READ_EOF) {
+            break;
+        }
+        if (status == READ_BAD) {
+            printf("Запись #%d: ОШИБКА — некорректные данные, запись пропущена.\n", record_num);
+            continue;
+        }
+
+        process_record(record_num, x, &accum_s, q0, s_max, show_fifo,
+            fifo, &fifo_count, &fifo_pos,
+            &valid_count, &sum_q, &sum_q2, &min_q, &max_q);
+    }
+
+    printf("Конец обработки\n");
+    if (valid_count == 0) {
+        printf("Внимание: файл пуст или не содержит корректных записей.\n\n");
+    }
+    else {
+        print_total_statistics(valid_count, sum_q, sum_q2, min_q, max_q);
+        printf("\n");
+    }
+
+    return 0;
+}
 ```
+
+reactor.h
+```C
+
+#ifndef REACTOR_H
+#define REACTOR_H
+
+#ifdef _MSC_VER
+#define _CRT_SECURE_NO_WARNINGS
+#endif
+
+#include <stdio.h>
+
+#define DEFAULT_Q0 220.0
+#define DEFAULT_S_MAX 500.0
+#define FIFO_SIZE 3
+
+typedef enum {
+    STATE_NORMAL = 0,
+    STATE_WARNING = 1,
+    STATE_ALARM = 2
+} ProcessState;
+
+typedef enum {
+    READ_OK,
+    READ_BAD,
+    READ_EOF
+} ReadStatus;
+
+/* Прототипы функций */
+void print_settings(const char* filename, double q0, double s_max, int show_fifo);
+void print_menu_items(void);
+void clear_input_buffer(void);
+ReadStatus read_next_x(FILE* file, double* x);
+double compute_q(double x);
+ProcessState update_state_type_c(double q, double* accum_s, double q0, double s_max);
+const char* state_to_string(ProcessState state);
+void print_state_reason(ProcessState state, double q, double accum_s, double q0, double s_max);
+void push_fifo(double fifo[], int* count, int* pos, double value);
+void print_fifo_window(const double fifo[], int count);
+void update_statistics(double q, int* valid_count, double* sum_q,
+    double* sum_q2, double* min_q, double* max_q);
+void print_total_statistics(int count, double sum_q, double sum_q2,
+    double min_q, double max_q);
+int process_file(FILE* file, double q0, double s_max, int show_fifo);
+
+#endif
+```
+
