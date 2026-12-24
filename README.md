@@ -214,17 +214,22 @@ void clear_input_buffer(void) {
  * Параметры: file — поток, x — указатель на значение.
  * Возвращает: READ_OK, READ_BAD или READ_EOF.
  */
+
 ReadStatus read_next_x(FILE* file, double* x) {
-    int res = fscanf(file, "%lf", x);
-    if (res == 1) {
+    int rc = fscanf(file, "%lf", x);
+
+    if (rc == 1) {
         return READ_OK;
     }
-    if (res == EOF) {
+
+    if (rc == EOF) {
         return READ_EOF;
     }
+
     fscanf(file, "%*s");
     return READ_BAD;
 }
+
 
 /*
  * Вычисляет индикатор процесса Q по показанию X (вариант 21).
@@ -410,15 +415,15 @@ int process_file(FILE* file, double q0, double s_max, int show_fifo) {
 
     printf("\nНачало потоковой обработки\n");
 
-    while (1) {
-        ReadStatus status = read_next_x(file, &x);
+
+    ReadStatus status;
+
+    while ((status = read_next_x(file, &x)) != READ_EOF) {
         record_num++;
 
-        if (status == READ_EOF) {
-            break;
-        }
         if (status == READ_BAD) {
-            printf("Запись #%d: ОШИБКА — некорректные данные, запись пропущена.\n", record_num);
+            printf("Запись #%d: ОШИБКА — некорректные данные, запись пропущена.\n",
+                record_num);
             continue;
         }
 
@@ -426,6 +431,7 @@ int process_file(FILE* file, double q0, double s_max, int show_fifo) {
             fifo, &fifo_count, &fifo_pos,
             &valid_count, &sum_q, &sum_q2, &min_q, &max_q);
     }
+
 
     printf("Конец обработки\n");
     if (valid_count == 0) {
