@@ -30,7 +30,7 @@ typedef enum {
     READ_EOF
 } ReadStatus;
 
-/* Прототипы функций */
+/* Объявления функций */
 void print_menu(const char* filename, double q0, double s_max, int show_fifo);
 void clear_input_buffer(void);
 ReadStatus read_next_x(FILE* file, double* x);
