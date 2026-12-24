@@ -1,4 +1,4 @@
-﻿#include "reactor.h"
+#include "reactor.h"
 #include <locale.h>
 #include <string.h>
 
@@ -15,8 +15,7 @@ int main(void) {
     printf("Читает температуру X из файла, вычисляет Q, контролирует состояние и считает статистику.\n\n");
 
     do {
-        print_settings(filename, q0, s_max, show_fifo);
-        print_menu_items();
+        print_menu(filename, q0, s_max, show_fifo);
 
         if (scanf("%d", &choice) != 1) {
             clear_input_buffer();
