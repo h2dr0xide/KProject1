@@ -139,6 +139,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="arrays.c" />
     <ClCompile Include="functions.c" />
     <ClCompile Include="main1.c" />
   </ItemGroup>
@@ -146,6 +147,7 @@
     <Text Include="znach.txt" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="arrays.h" />
     <ClInclude Include="reactor.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

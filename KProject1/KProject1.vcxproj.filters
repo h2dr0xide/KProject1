@@ -21,13 +21,19 @@
     <ClCompile Include="functions.c">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="arrays.c">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Text Include="znach.txt" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="reactor.h">
-      <Filter>Исходные файлы</Filter>
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="arrays.h">
+      <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

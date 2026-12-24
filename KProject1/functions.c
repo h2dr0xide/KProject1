@@ -13,6 +13,7 @@ void print_menu(const char* filename, double q0, double s_max, int show_fifo) {
     printf("3 - Переключить вывод скользящего окна (FIFO)\n");
     printf("4 - Запустить обработку файла\n");
     printf("5 - Выход\n");
+    printf("6 - Динамический массив\n");
     printf("Ваш выбор: ");
 }
 

@@ -1,6 +1,8 @@
 #include "reactor.h"
 #include <locale.h>
 #include <string.h>
+#include <stdlib.h>
+#include "arrays.h"
 
 int main(void) {
     char filename[256] = "znach.txt";
@@ -62,8 +64,37 @@ int main(void) {
                 }
             }
         }
-        else if (choice != 5) {
-            printf("Выберите пункт от 1 до 5.\n\n");
+
+        if (choice == 6) {
+            int n = 6;
+            double* arr = (double*)malloc((size_t)(n + 1) * sizeof(double));
+            double* trunc_arr = NULL;
+
+            if (arr == NULL) {
+                printf("Ошибка выделения памяти.\n\n");
+            }
+            else {
+                full_elements(arr, n);
+                printf("Массив func(x):\n");
+                put_elements(arr, n);
+
+                trunc_arr = calc_elements(arr, n);
+                if (trunc_arr != NULL) {
+                    printf("Без дробной части:\n");
+                    put_elements(trunc_arr, n);
+                    free(trunc_arr);
+                }
+
+                printf("Минимум по индексу: %d\n", index_min_element(arr, n));
+                n = insert_random(arr, n);
+                n = delete_k(arr, n, 0);
+                put_elements(arr, n);
+
+                free(arr);
+            }
+        }
+        else if (choice != 6) {
+            printf("Выберите пункт от 1 до 6.\n\n");
         }
     } while (choice != 5);
 
