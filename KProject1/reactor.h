@@ -10,6 +10,8 @@
 #define DEFAULT_Q0 220.0
 #define DEFAULT_S_MAX 500.0
 #define FIFO_SIZE 3
+#define MIN_VALID_X (-100.0)
+#define MAX_VALID_X 1500.0
 
 typedef enum {
     STATE_NORMAL = 0,
@@ -30,11 +32,22 @@ typedef enum {
     READ_EOF
 } ReadStatus;
 
+typedef enum {
+    INPUT_VALID = 0,
+    INPUT_NOT_NUMBER = 1,
+    INPUT_NON_FINITE = 2,
+    INPUT_OUT_OF_RANGE = 3
+} InputValidationStatus;
+
 /* Объявления функций */
 void print_menu(const char* filename, double q0, double s_max, int show_fifo);
 void clear_input_buffer(void);
 ReadStatus read_next_x(FILE* file, double* x);
 double compute_q(double x);
+int validate_single_x(double x, InputValidationStatus* status);
+ProcessState evaluate_single_state(double q, double q0, AlarmReason* reason);
+void print_single_diagnostics(double x, double q, ProcessState state, AlarmReason reason, double q0);
+void run_single_measurement_mode(double q0);
 ProcessState update_state_type_c(double q, double* accum_s, double q0, double s_max, AlarmReason* reason);
 const char* state_to_string(ProcessState state);
 void print_state_reason(ProcessState state, AlarmReason reason);

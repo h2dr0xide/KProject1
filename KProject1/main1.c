@@ -25,6 +25,7 @@ int main(void) {
             choice = 0;
             continue;
         }
+        clear_input_buffer();
 
         if (choice == 1) {
             printf("Введите имя входного файла (или '-' для stdin): ");
@@ -33,6 +34,7 @@ int main(void) {
                 printf("Не удалось прочитать имя файла.\n\n");
             }
             else {
+                clear_input_buffer();
                 printf("Файл обновлён: %s\n\n", filename);
             }
         }
@@ -45,6 +47,7 @@ int main(void) {
                 s_max = DEFAULT_S_MAX;
             }
             else {
+                clear_input_buffer();
                 printf("Установлены пороги: Q0 = %.2f, S_max = %.2f\n\n", q0, s_max);
             }
         }
@@ -64,8 +67,10 @@ int main(void) {
                 }
             }
         }
-
-        if (choice == 6) {
+        else if (choice == 5) {
+            printf("Работа программы завершена.\n");
+        }
+        else if (choice == 6) {
             int n = 6;
             double* arr = (double*)malloc((size_t)(n + 1) * sizeof(double));
             double* trunc_arr = NULL;
@@ -93,11 +98,14 @@ int main(void) {
                 free(arr);
             }
         }
-        else if (choice != 6) {
-            printf("Выберите пункт от 1 до 6.\n\n");
+        else if (choice == 7) {
+            run_single_measurement_mode(q0);
+            printf("\n");
+        }
+        else {
+            printf("Выберите пункт от 1 до 7 (5 — выход).\n\n");
         }
     } while (choice != 5);
 
-    printf("Работа программы завершена.\n");
     return 0;
 }

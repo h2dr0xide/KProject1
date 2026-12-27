@@ -1,4 +1,5 @@
 #include "reactor.h"
+#include <math.h>
 
 /*
  * Выводит текущие настройки и пункты главного меню.
@@ -14,6 +15,7 @@ void print_menu(const char* filename, double q0, double s_max, int show_fifo) {
     printf("4 - Запустить обработку файла\n");
     printf("5 - Выход\n");
     printf("6 - Динамический массив\n");
+    printf("7 - Проверка одного измерения X\n");
     printf("Ваш выбор: ");
 }
 
@@ -82,6 +84,116 @@ double compute_q(double x) {
         return 0.8 * x + 80.0;
     }
     return 0.4 * x + 160.0;
+}
+
+/*
+ * Проверяет допустимость одиночного показания X (конечность и диапазон).
+ * Параметры: x — температура, status — указатель на код статуса проверки.
+ * Возвращает: 1 если X допустимо, 0 при ошибке.
+ */
+int validate_single_x(double x, InputValidationStatus* status) {
+    if (!isfinite(x)) {
+        if (status != NULL) {
+            *status = INPUT_NON_FINITE;
+        }
+        return 0;
+    }
+
+    if (x < MIN_VALID_X || x > MAX_VALID_X) {
+        if (status != NULL) {
+            *status = INPUT_OUT_OF_RANGE;
+        }
+        return 0;
+    }
+
+    if (status != NULL) {
+        *status = INPUT_VALID;
+    }
+    return 1;
+}
+
+/*
+ * Оценивает состояние для одного измерения Q без накопления S.
+ * Параметры: q, q0, reason.
+ * Возвращает: состояние ProcessState.
+ */
+ProcessState evaluate_single_state(double q, double q0, AlarmReason* reason) {
+    double warn_threshold = 0.8 * q0;
+
+    if (q > q0) {
+        if (reason != NULL) {
+            *reason = ALARM_Q;
+        }
+        return STATE_ALARM;
+    }
+
+    if (q > warn_threshold) {
+        if (reason != NULL) {
+            *reason = ALARM_Q;
+        }
+        return STATE_WARNING;
+    }
+
+    if (reason != NULL) {
+        *reason = ALARM_NONE;
+    }
+    return STATE_NORMAL;
+}
+
+/*
+ * Печатает результат и причину состояния для одного измерения.
+ * Параметры: x, q, state, reason, q0.
+ * Возвращает: ничего.
+ */
+void print_single_diagnostics(double x, double q, ProcessState state, AlarmReason reason, double q0) {
+    printf("X = %.2f, Q = %.2f, состояние: %s (%d)", x, q, state_to_string(state), (int)state);
+
+    if (state == STATE_ALARM) {
+        printf(" — причина: Q (%.2f) > Q0 (%.2f)\n", q, q0);
+    }
+    else if (state == STATE_WARNING) {
+        printf(" — причина: 0.8*Q0 (%.2f) < Q (%.2f) <= Q0 (%.2f)\n", 0.8 * q0, q, q0);
+    }
+    else {
+        (void)reason;
+        printf(" — причина: Q <= 0.8*Q0 (%.2f)\n", 0.8 * q0);
+    }
+}
+
+/*
+ * Запускает интерактивный режим проверки одного измерения X (этап 2).
+ * Параметры: q0 — базовый порог Q0.
+ * Возвращает: ничего.
+ */
+void run_single_measurement_mode(double q0) {
+    double x = 0.0;
+    double q = 0.0;
+    InputValidationStatus status = INPUT_VALID;
+    AlarmReason reason = ALARM_NONE;
+    ProcessState state = STATE_NORMAL;
+
+    printf("Введите одно значение температуры X [%.1f .. %.1f]: ", MIN_VALID_X, MAX_VALID_X);
+    if (scanf("%lf", &x) != 1) {
+        clear_input_buffer();
+        printf("Ошибка: введено не число. Расчёт отменён.\n");
+        return;
+    }
+    clear_input_buffer();
+
+    if (!validate_single_x(x, &status)) {
+        if (status == INPUT_NON_FINITE) {
+            printf("Ошибка: недопустимое значение X (NaN/Inf). Расчёт отменён.\n");
+        }
+        else {
+            printf("Ошибка: X=%.2f вне допустимого диапазона [%.1f; %.1f]. Расчёт отменён.\n",
+                x, MIN_VALID_X, MAX_VALID_X);
+        }
+        return;
+    }
+
+    q = compute_q(x);
+    state = evaluate_single_state(q, q0, &reason);
+    print_single_diagnostics(x, q, state, reason, q0);
 }
 
 /*
